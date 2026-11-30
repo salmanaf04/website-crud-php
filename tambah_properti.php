@@ -44,38 +44,63 @@ if (isset($_POST['submit'])) {
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Tambah Properti</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tambah Properti - Admin Penyewaan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="style.css" rel="stylesheet">
     <script>
         function tampilkanFormSubclass(val) {
-            document.querySelectorAll('.subclass-form').forEach(el => el.style.display = 'none');
+            document.querySelectorAll('.subclass-form').forEach(el => {
+                el.style.display = 'none';
+                el.classList.remove('is-visible');
+            });
             if (val) {
-                document.getElementById('form_' + val).style.display = 'block';
+                const target = document.getElementById('form_' + val);
+                if (target) {
+                    target.style.display = 'block';
+                    void target.offsetWidth;
+                    target.classList.add('is-visible');
+                }
             }
         }
     </script>
 </head>
-<body class="bg-light">
-    <div class="container mt-5 mb-5">
-        <div class="card shadow-sm col-md-8 mx-auto">
-            <div class="card-header bg-primary text-white">
-                <h4 class="mb-0">Tambah Properti Baru</h4>
+<body class="admin-body">
+    <div class="container py-5">
+        <div class="card admin-card col-md-8 mx-auto">
+            <div class="card-header admin-card-header">
+                <div class="header-brand-wrap">
+                    <div class="header-icon-box" aria-hidden="true">
+                        <i class="bi bi-building-add"></i>
+                    </div>
+                    <div>
+                        <span class="header-eyebrow">Admin Penyewaan Properti</span>
+                        <h4 class="mb-0">Tambah Properti Baru</h4>
+                    </div>
+                </div>
             </div>
-            <div class="card-body">
+            <div class="card-body admin-card-body">
                 <?php if (isset($error)) : ?>
-                    <div class="alert alert-danger"><?= $error; ?></div>
+                    <div class="alert admin-alert mb-4" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                        <span><?= $error; ?></span>
+                    </div>
                 <?php endif; ?>
-                <form action="" method="POST">
+                <form action="" method="POST" class="admin-form">
                     <div class="mb-3">
-                        <label class="form-label">ID Properti (Contoh: PR001)</label>
-                        <input type="text" name="id_properti" class="form-control" maxlength="5" required>
+                        <label class="form-label"><i class="bi bi-upc-scan" aria-hidden="true"></i> ID Properti (Contoh: PR001)</label>
+                        <input type="text" name="id_properti" class="form-control" maxlength="5" placeholder="PR001" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Lokasi</label>
-                        <input type="text" name="lokasi" class="form-control" required>
+                        <label class="form-label"><i class="bi bi-geo-alt" aria-hidden="true"></i> Lokasi</label>
+                        <input type="text" name="lokasi" class="form-control" placeholder="Masukkan alamat atau lokasi properti" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Kondisi</label>
+                        <label class="form-label"><i class="bi bi-clipboard-check" aria-hidden="true"></i> Kondisi</label>
                         <select name="kondisi" class="form-select">
                             <option value="Baik">Baik</option>
                             <option value="Rusak Ringan">Rusak Ringan</option>
@@ -83,7 +108,7 @@ if (isset($_POST['submit'])) {
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Status Ketersediaan</label>
+                        <label class="form-label"><i class="bi bi-check2-circle" aria-hidden="true"></i> Status Ketersediaan</label>
                         <select name="status_ketersediaan" class="form-select">
                             <option value="Tersedia">Tersedia</option>
                             <option value="Disewa">Disewa</option>
@@ -91,7 +116,7 @@ if (isset($_POST['submit'])) {
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Jenis Properti (Subclass)</label>
+                        <label class="form-label"><i class="bi bi-grid" aria-hidden="true"></i> Jenis Properti (Subclass)</label>
                         <select name="jenis_properti" id="jenis_properti" class="form-select" onchange="tampilkanFormSubclass(this.value)" required>
                             <option value="">-- Pilih Jenis Properti --</option>
                             <option value="sawah">Sawah</option>
@@ -102,59 +127,67 @@ if (isset($_POST['submit'])) {
                     </div>
 
                     <!-- Form Dinamis Sawah -->
-                    <div id="form_sawah" class="subclass-form border p-3 mb-3 rounded bg-white" style="display:none;">
-                        <h6 class="text-primary">Atribut Sawah</h6>
+                    <div id="form_sawah" class="subclass-form" style="display:none;">
+                        <h6 class="subclass-title"><i class="bi bi-tree" aria-hidden="true"></i> Atribut Sawah</h6>
                         <div class="mb-3">
                             <label class="form-label">Luas Lahan (m²)</label>
-                            <input type="number" step="0.01" name="luas_lahan" class="form-control">
+                            <input type="number" step="0.01" name="luas_lahan" class="form-control" placeholder="0.00">
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Jenis Tanaman</label>
-                            <input type="text" name="jenis_tanaman" class="form-control">
+                            <input type="text" name="jenis_tanaman" class="form-control" placeholder="Contoh: Padi, Jagung">
                         </div>
                     </div>
 
                     <!-- Form Dinamis Kost -->
-                    <div id="form_kost" class="subclass-form border p-3 mb-3 rounded bg-white" style="display:none;">
-                        <h6 class="text-primary">Atribut Kost</h6>
+                    <div id="form_kost" class="subclass-form" style="display:none;">
+                        <h6 class="subclass-title"><i class="bi bi-door-open" aria-hidden="true"></i> Atribut Kost</h6>
                         <div class="mb-3">
                             <label class="form-label">Luas Kamar (m²)</label>
-                            <input type="number" step="0.01" name="luas_kamar" class="form-control">
+                            <input type="number" step="0.01" name="luas_kamar" class="form-control" placeholder="0.00">
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Fasilitas</label>
-                            <input type="text" name="fasilitas" class="form-control">
+                            <input type="text" name="fasilitas" class="form-control" placeholder="Contoh: AC, WiFi, Kamar Mandi Dalam">
                         </div>
                     </div>
 
                     <!-- Form Dinamis Rumah Kontrak -->
-                    <div id="form_rumah_kontrak" class="subclass-form border p-3 mb-3 rounded bg-white" style="display:none;">
-                        <h6 class="text-primary">Atribut Rumah Kontrak</h6>
+                    <div id="form_rumah_kontrak" class="subclass-form" style="display:none;">
+                        <h6 class="subclass-title"><i class="bi bi-house-door" aria-hidden="true"></i> Atribut Rumah Kontrak</h6>
                         <div class="mb-3">
                             <label class="form-label">Jumlah Kamar</label>
-                            <input type="number" name="jumlah_kamar" class="form-control">
+                            <input type="number" name="jumlah_kamar" class="form-control" placeholder="0">
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Luas Bangunan (m²)</label>
-                            <input type="number" step="0.01" name="luas_bangunan" class="form-control">
+                            <input type="number" step="0.01" name="luas_bangunan" class="form-control" placeholder="0.00">
                         </div>
                     </div>
 
                     <!-- Form Dinamis Ruko -->
-                    <div id="form_ruko" class="subclass-form border p-3 mb-3 rounded bg-white" style="display:none;">
-                        <h6 class="text-primary">Atribut Ruko</h6>
+                    <div id="form_ruko" class="subclass-form" style="display:none;">
+                        <h6 class="subclass-title"><i class="bi bi-shop" aria-hidden="true"></i> Atribut Ruko</h6>
                         <div class="mb-3">
                             <label class="form-label">Jumlah Lantai</label>
-                            <input type="number" name="jumlah_lantai" class="form-control">
+                            <input type="number" name="jumlah_lantai" class="form-control" placeholder="0">
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Luas Area Usaha (m²)</label>
-                            <input type="number" step="0.01" name="luas_area_usaha" class="form-control">
+                            <input type="number" step="0.01" name="luas_area_usaha" class="form-control" placeholder="0.00">
                         </div>
                     </div>
 
-                    <button type="submit" name="submit" class="btn btn-success">Simpan Properti</button>
-                    <a href="index.php" class="btn btn-secondary">Kembali</a>
+                    <div class="form-actions">
+                        <button type="submit" name="submit" class="btn btn-submit-primary">
+                            <i class="bi bi-check-circle" aria-hidden="true"></i>
+                            <span>Simpan Properti</span>
+                        </button>
+                        <a href="index.php" class="btn btn-back-secondary">
+                            <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                            <span>Kembali</span>
+                        </a>
+                    </div>
                 </form>
             </div>
         </div>

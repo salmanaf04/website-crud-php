@@ -18,64 +18,120 @@ $result = pg_query($conn, $query);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manajemen Properti - CRUD</title>
+    <title>Manajemen Properti - Admin Penyewaan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="style.css" rel="stylesheet">
 </head>
-<body class="bg-light">
+<body class="admin-body">
 
-    <div class="container mt-5">
-        <div class="card shadow-sm">
-            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                <h4 class="mb-0">Daftar Properti</h4>
-                <a href="tambah_properti.php" class="btn btn-light btn-sm fw-bold">+ Tambah Properti</a>
+    <div class="container py-5">
+        <div class="card admin-card">
+            <div class="card-header admin-card-header d-flex justify-content-between align-items-center">
+                <div class="header-brand-wrap">
+                    <div class="header-icon-box" aria-hidden="true">
+                        <i class="bi bi-buildings"></i>
+                    </div>
+                    <div>
+                        <span class="header-eyebrow">Admin Penyewaan Properti</span>
+                        <h4 class="mb-0">Daftar Properti</h4>
+                    </div>
+                </div>
+                <a href="tambah_properti.php" class="btn btn-header-cta">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                    <span>Tambah Properti</span>
+                </a>
             </div>
-            <div class="card-body">
-                <table class="table table-bordered table-striped align-middle">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>No</th>
-                            <th>ID Properti</th>
-                            <th>Lokasi</th>
-                            <th>Kondisi</th>
-                            <th>Status Ketersediaan</th>
-                            <th>Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php 
-                        $no = 1;
-                        if ($result && pg_num_rows($result) > 0) :
-                            while ($row = pg_fetch_assoc($result)) : 
-                        ?>
-                        <tr>
-                            <td><?= $no++; ?></td>
-                            <td><code><?= htmlspecialchars($row['id_properti']); ?></code></td>
-                            <td><?= htmlspecialchars($row['lokasi']); ?></td>
-                            <td><span class="badge bg-secondary"><?= htmlspecialchars($row['kondisi']); ?></span></td>
-                            <td>
-                                <?php if ($row['status_ketersediaan'] == 'Tersedia'): ?>
-                                    <span class="badge bg-success">Tersedia</span>
-                                <?php elseif ($row['status_ketersediaan'] == 'Disewa'): ?>
-                                    <span class="badge bg-danger">Disewa</span>
-                                <?php else: ?>
-                                    <span class="badge bg-warning text-dark">Dalam Perbaikan</span>
-                                <?php endif; ?>
-                            </td>
-                            <td>
-                                <a href="edit_properti.php?id=<?= $row['id_properti']; ?>" class="btn btn-warning btn-sm">Edit</a>
-                                <a href="hapus_properti.php?id=<?= $row['id_properti']; ?>" class="btn btn-danger btn-sm" onclick="return confirm('Yakin ingin menghapus data ini?')">Hapus</a>
-                            </td>
-                        </tr>
-                        <?php 
-                            endwhile; 
-                        else :
-                        ?>
-                        <tr>
-                            <td colspan="6" class="text-center text-muted py-4">Belum ada data properti.</td>
-                        </tr>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
+            <div class="card-body admin-card-body">
+                <div class="property-table-wrap">
+                    <table class="table property-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>ID Properti</th>
+                                <th>Lokasi</th>
+                                <th>Kondisi</th>
+                                <th>Status Ketersediaan</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php 
+                            $no = 1;
+                            if ($result && pg_num_rows($result) > 0) :
+                                while ($row = pg_fetch_assoc($result)) : 
+                                    $kondisiClass = 'condition-default';
+                                    if ($row['kondisi'] == 'Baik') {
+                                        $kondisiClass = 'condition-baik';
+                                    } elseif ($row['kondisi'] == 'Rusak Ringan') {
+                                        $kondisiClass = 'condition-ringan';
+                                    } elseif ($row['kondisi'] == 'Rusak Berat') {
+                                        $kondisiClass = 'condition-berat';
+                                    }
+                            ?>
+                            <tr style="--row-index: <?= $no - 1; ?>;">
+                                <td class="row-number"><?= $no++; ?></td>
+                                <td><span class="id-chip"><?= htmlspecialchars($row['id_properti']); ?></span></td>
+                                <td>
+                                    <span class="location-text">
+                                        <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+                                        <span><?= htmlspecialchars($row['lokasi']); ?></span>
+                                    </span>
+                                </td>
+                                <td><span class="condition-badge <?= $kondisiClass; ?>"><?= htmlspecialchars($row['kondisi']); ?></span></td>
+                                <td>
+                                    <?php if ($row['status_ketersediaan'] == 'Tersedia'): ?>
+                                        <span class="status-pill status-tersedia">
+                                            <span class="status-dot" aria-hidden="true"></span>
+                                            <span>Tersedia</span>
+                                        </span>
+                                    <?php elseif ($row['status_ketersediaan'] == 'Disewa'): ?>
+                                        <span class="status-pill status-disewa">
+                                            <span class="status-dot" aria-hidden="true"></span>
+                                            <span>Disewa</span>
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="status-pill status-perbaikan">
+                                            <span class="status-dot" aria-hidden="true"></span>
+                                            <span>Dalam Perbaikan</span>
+                                        </span>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <div class="action-group">
+                                        <a href="edit_properti.php?id=<?= urlencode($row['id_properti']); ?>" class="btn btn-action btn-action-edit">
+                                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                            <span>Edit</span>
+                                        </a>
+                                        <a href="hapus_properti.php?id=<?= urlencode($row['id_properti']); ?>" class="btn btn-action btn-action-delete" onclick="return confirm('Yakin ingin menghapus data ini?')">
+                                            <i class="bi bi-trash3" aria-hidden="true"></i>
+                                            <span>Hapus</span>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <?php 
+                                endwhile; 
+                            else :
+                            ?>
+                            <tr>
+                                <td colspan="6">
+                                    <div class="empty-state-box">
+                                        <div class="empty-state-icon" aria-hidden="true">
+                                            <i class="bi bi-building-slash"></i>
+                                        </div>
+                                        <div class="fw-semibold text-dark mb-1">Belum ada data properti.</div>
+                                        <div class="small">Data properti yang Anda tambahkan akan tampil di daftar ini.</div>
+                                    </div>
+                                </td>
+                            </tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
