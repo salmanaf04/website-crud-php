@@ -647,6 +647,100 @@ body.admin-body {
     animation: subclassReveal 0.3s ease both;
 }
 
+/* Marketing Channels UI */
+.marketing-helper-text {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    margin-bottom: 0.9rem;
+}
+
+.marketing-channel-group {
+    background-color: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 0.8rem 1rem;
+    margin-bottom: 0.85rem;
+}
+
+.marketing-check-card {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0;
+    padding-left: 1.65em;
+}
+
+.marketing-check-card .form-check-input {
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-top: 0;
+    cursor: pointer;
+    border-color: #94a3b8;
+}
+
+.marketing-check-card .form-check-input:checked {
+    background-color: var(--brand-accent);
+    border-color: var(--brand-accent);
+}
+
+.marketing-check-card .form-check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-weight: 600;
+    font-size: 0.92rem;
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.marketing-subfield {
+    margin-top: 0.85rem;
+    padding-top: 0.8rem;
+    border-top: 1px dashed #e2e8f0;
+    animation: subclassReveal 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.text-teal {
+    color: var(--brand-accent);
+}
+
+.text-navy {
+    color: var(--brand-navy-mid);
+}
+
+.marketing-badge-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+}
+
+.marketing-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0.28rem 0.68rem;
+    border-radius: 999px;
+    font-size: 0.77rem;
+    font-weight: 600;
+    line-height: 1.3;
+    border: 1px solid transparent;
+    max-width: 240px;
+    word-break: break-word;
+}
+
+.marketing-online {
+    background-color: #f0fdfa;
+    color: #0f766e;
+    border-color: #99f6e4;
+}
+
+.marketing-offline {
+    background-color: #eff6ff;
+    color: #1e40af;
+    border-color: #bfdbfe;
+}
+
 /* Responsive Adjustments */
 @media (max-width: 576px) {
     .admin-card-header {
@@ -676,6 +770,7 @@ body.admin-body {
     .admin-card,
     .property-table tbody tr,
     .subclass-form.is-visible,
+    .marketing-subfield,
     .status-tersedia .status-dot,
     .admin-alert {
         animation: none !important;

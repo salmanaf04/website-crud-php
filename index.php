@@ -2,12 +2,24 @@
 include 'db.php';
 
 $query = "SELECT p.*, 
-          COALESCE(s.luas_lahan, k.luas_kamar, r.jumlah_kamar, rk.jumlah_lantai) AS info_spesifik
+          COALESCE(s.luas_lahan, k.luas_kamar, r.jumlah_kamar, rk.jumlah_lantai) AS info_spesifik,
+          m.saluran_online_list,
+          m.saluran_offline_list
           FROM properti p
           LEFT JOIN sawah s ON p.id_properti = s.id_properti
           LEFT JOIN kost k ON p.id_properti = k.id_properti
           LEFT JOIN rumah_kontrak r ON p.id_properti = r.id_properti
           LEFT JOIN ruko rk ON p.id_properti = rk.id_properti
+          LEFT JOIN LATERAL (
+              SELECT
+                  STRING_AGG(DISTINCT son.nama_platform, ', ' ORDER BY son.nama_platform) AS saluran_online_list,
+                  STRING_AGG(DISTINCT sof.nomor_kontak, ', ' ORDER BY sof.nomor_kontak) AS saluran_offline_list
+              FROM pemasaran pm
+              LEFT JOIN saluran_online son ON pm.id_saluran = son.id_saluran
+              LEFT JOIN saluran_offline sof ON pm.id_saluran = sof.id_saluran
+              WHERE pm.id_properti = p.id_properti
+                AND pm.tanggal_selesai IS NULL
+          ) m ON true
           ORDER BY p.id_properti ASC";
 $result = pg_query($conn, $query);
 ?>
@@ -23,7 +35,7 @@ $result = pg_query($conn, $query);
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="style.css?v=2" rel="stylesheet">
+    <link href="style.css?v=3" rel="stylesheet">
 </head>
 <body class="admin-body">
 
@@ -54,6 +66,7 @@ $result = pg_query($conn, $query);
                                 <th>Lokasi</th>
                                 <th>Kondisi</th>
                                 <th>Status Ketersediaan</th>
+                                <th>Saluran Pemasaran</th>
                                 <th>Aksi</th>
                             </tr>
                         </thead>
@@ -100,6 +113,30 @@ $result = pg_query($conn, $query);
                                     <?php endif; ?>
                                 </td>
                                 <td>
+                                    <?php
+                                    $onlineList  = trim((string)($row['saluran_online_list'] ?? ''));
+                                    $offlineList = trim((string)($row['saluran_offline_list'] ?? ''));
+                                    if ($row['status_ketersediaan'] === 'Tersedia' && ($onlineList !== '' || $offlineList !== '')) :
+                                    ?>
+                                        <div class="marketing-badge-stack">
+                                            <?php if ($onlineList !== '') : ?>
+                                                <span class="marketing-badge marketing-online">
+                                                    <i class="bi bi-globe2" aria-hidden="true"></i>
+                                                    <span>Online: <?= htmlspecialchars($onlineList); ?></span>
+                                                </span>
+                                            <?php endif; ?>
+                                            <?php if ($offlineList !== '') : ?>
+                                                <span class="marketing-badge marketing-offline">
+                                                    <i class="bi bi-telephone" aria-hidden="true"></i>
+                                                    <span>Offline: <?= htmlspecialchars($offlineList); ?></span>
+                                                </span>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php else : ?>
+                                        <span class="text-muted small">-</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
                                     <div class="action-group">
                                         <a href="detail_properti.php?id=<?= urlencode($row['id_properti']); ?>" class="btn btn-action btn-action-detail">
                                             <i class="bi bi-eye" aria-hidden="true"></i>
@@ -121,7 +158,7 @@ $result = pg_query($conn, $query);
                             else :
                             ?>
                             <tr>
-                                <td colspan="6">
+                                <td colspan="7">
                                     <div class="empty-state-box">
                                         <div class="empty-state-icon" aria-hidden="true">
                                             <i class="bi bi-building-slash"></i>
