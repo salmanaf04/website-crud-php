@@ -1,41 +1,130 @@
 <?php
 include 'db.php';
+include 'helper_penyewa.php';
+
+$id_properti       = '';
+$lokasi            = '';
+$kondisi           = 'Baik';
+$detail_kerusakan  = '';
+$status_ketersedia = 'Tersedia';
+$nama_penyewa      = '';
+$no_telepon        = '';
+$jenis_properti    = '';
+$luas_lahan        = '';
+$jenis_tanaman     = '';
+$luas_kamar        = '';
+$fasilitas         = '';
+$jumlah_kamar      = '';
+$luas_bangunan     = '';
+$jumlah_lantai     = '';
+$luas_area_usaha   = '';
 
 if (isset($_POST['submit'])) {
-    $id_properti       = $_POST['id_properti'];
-    $lokasi            = $_POST['lokasi'];
-    $kondisi           = $_POST['kondisi'];
-    $status_ketersedia = $_POST['status_ketersediaan'];
-    $jenis_properti    = $_POST['jenis_properti']; // Pilihan: sawah, kost, rumah_kontrak, ruko
+    $id_properti       = trim($_POST['id_properti'] ?? '');
+    $lokasi            = trim($_POST['lokasi'] ?? '');
+    $kondisi           = trim($_POST['kondisi'] ?? '');
+    $raw_detail        = trim($_POST['detail_kerusakan'] ?? '');
+    $detail_kerusakan  = ($kondisi === 'Rusak Ringan' || $kondisi === 'Rusak Berat') ? $raw_detail : null;
+    $status_ketersedia = trim($_POST['status_ketersediaan'] ?? '');
+    $nama_penyewa      = trim($_POST['nama_penyewa'] ?? '');
+    $no_telepon        = trim($_POST['no_telepon'] ?? '');
+    $jenis_properti    = $_POST['jenis_properti'] ?? '';
 
-    // 1. Insert ke tabel induk (properti)
-    $query_properti = "INSERT INTO properti (id_properti, lokasi, kondisi, status_ketersediaan) VALUES ('$id_properti', '$lokasi', '$kondisi', '$status_ketersedia')";
-    $result_properti = pg_query($conn, $query_properti);
+    $luas_lahan      = trim($_POST['luas_lahan'] ?? '');
+    $jenis_tanaman   = trim($_POST['jenis_tanaman'] ?? '');
+    $luas_kamar      = trim($_POST['luas_kamar'] ?? '');
+    $fasilitas       = trim($_POST['fasilitas'] ?? '');
+    $jumlah_kamar    = trim($_POST['jumlah_kamar'] ?? '');
+    $luas_bangunan   = trim($_POST['luas_bangunan'] ?? '');
+    $jumlah_lantai   = trim($_POST['jumlah_lantai'] ?? '');
+    $luas_area_usaha = trim($_POST['luas_area_usaha'] ?? '');
 
-    if ($result_properti) {
-        // 2. Insert ke tabel subclass sesuai pilihan jenis properti
-        if ($jenis_properti == 'sawah') {
-            $luas_lahan = $_POST['luas_lahan'];
-            $jenis_tanaman = $_POST['jenis_tanaman'];
-            pg_query($conn, "INSERT INTO sawah (id_properti, luas_lahan, jenis_tanaman) VALUES ('$id_properti', '$luas_lahan', '$jenis_tanaman')");
-        } elseif ($jenis_properti == 'kost') {
-            $luas_kamar = $_POST['luas_kamar'];
-            $fasilitas = $_POST['fasilitas'];
-            pg_query($conn, "INSERT INTO kost (id_properti, luas_kamar, fasilitas) VALUES ('$id_properti', '$luas_kamar', '$fasilitas')");
-        } elseif ($jenis_properti == 'rumah_kontrak') {
-            $jumlah_kamar = $_POST['jumlah_kamar'];
-            $luas_bangunan = $_POST['luas_bangunan'];
-            pg_query($conn, "INSERT INTO rumah_kontrak (id_properti, jumlah_kamar, luas_bangunan) VALUES ('$id_properti', '$jumlah_kamar', '$luas_bangunan')");
-        } elseif ($jenis_properti == 'ruko') {
-            $jumlah_lantai = $_POST['jumlah_lantai'];
-            $luas_area_usaha = $_POST['luas_area_usaha'];
-            pg_query($conn, "INSERT INTO ruko (id_properti, jumlah_lantai, luas_area_usaha) VALUES ('$id_properti', '$jumlah_lantai', '$luas_area_usaha')");
-        }
+    $err_penyewa = validasiInputPenyewa($status_ketersedia, $nama_penyewa, $no_telepon);
 
-        header("Location: index.php");
-        exit();
+    if ($id_properti === '' || $lokasi === '' || $jenis_properti === '') {
+        $error = "ID Properti, lokasi, dan jenis properti wajib diisi.";
+    } elseif (($kondisi === 'Rusak Ringan' || $kondisi === 'Rusak Berat') && $detail_kerusakan === '') {
+        $error = "Detail kerusakan wajib diisi untuk kondisi $kondisi.";
+    } elseif ($err_penyewa !== '') {
+        $error = $err_penyewa;
+    } elseif ($jenis_properti === 'sawah' && ($luas_lahan === '' || $jenis_tanaman === '')) {
+        $error = "Luas lahan dan jenis tanaman wajib diisi untuk properti Sawah.";
+    } elseif ($jenis_properti === 'kost' && ($luas_kamar === '' || $fasilitas === '')) {
+        $error = "Luas kamar dan fasilitas wajib diisi untuk properti Kost.";
+    } elseif ($jenis_properti === 'rumah_kontrak' && ($jumlah_kamar === '' || $luas_bangunan === '')) {
+        $error = "Jumlah kamar dan luas bangunan wajib diisi untuk properti Rumah Kontrak.";
+    } elseif ($jenis_properti === 'ruko' && ($jumlah_lantai === '' || $luas_area_usaha === '')) {
+        $error = "Jumlah lantai dan luas area usaha wajib diisi untuk properti Ruko.";
     } else {
-        $error = "Gagal menyimpan data properti!";
+        $cek_id = pg_query_params(
+            $conn,
+            "SELECT 1 FROM properti WHERE id_properti = $1",
+            array($id_properti)
+        );
+
+        if ($cek_id && pg_num_rows($cek_id) > 0) {
+            $error = 'ID Properti "' . htmlspecialchars($id_properti) . '" sudah terdaftar, silakan gunakan ID lain';
+        } else {
+            pg_query($conn, "BEGIN");
+
+            $result_properti = pg_query_params(
+                $conn,
+                "INSERT INTO properti (id_properti, lokasi, kondisi, detail_kerusakan, status_ketersediaan) VALUES ($1, $2, $3, $4, $5)",
+                array($id_properti, $lokasi, $kondisi, $detail_kerusakan, $status_ketersedia)
+            );
+
+            $ok_subclass = (bool) $result_properti;
+            $id_penyewa_aktif = null;
+
+            if ($ok_subclass) {
+                $id_penyewa_aktif = simpanRelasiPenyewa($conn, $id_properti, $status_ketersedia, $nama_penyewa, $no_telepon);
+                if ($id_penyewa_aktif === false) {
+                    $ok_subclass = false;
+                }
+            }
+
+            if ($ok_subclass) {
+                if ($jenis_properti === 'sawah') {
+                    $ok_subclass = (bool) pg_query_params(
+                        $conn,
+                        "INSERT INTO sawah (id_properti, luas_lahan, jenis_tanaman, id_penyewa) VALUES ($1, $2, $3, $4)",
+                        array($id_properti, $luas_lahan, $jenis_tanaman, $id_penyewa_aktif)
+                    );
+                } elseif ($jenis_properti === 'kost') {
+                    $ok_subclass = (bool) pg_query_params(
+                        $conn,
+                        "INSERT INTO kost (id_properti, luas_kamar, fasilitas, id_penyewa) VALUES ($1, $2, $3, $4)",
+                        array($id_properti, $luas_kamar, $fasilitas, $id_penyewa_aktif)
+                    );
+                } elseif ($jenis_properti === 'rumah_kontrak') {
+                    $ok_subclass = (bool) pg_query_params(
+                        $conn,
+                        "INSERT INTO rumah_kontrak (id_properti, jumlah_kamar, luas_bangunan, id_penyewa) VALUES ($1, $2, $3, $4)",
+                        array($id_properti, $jumlah_kamar, $luas_bangunan, $id_penyewa_aktif)
+                    );
+                } elseif ($jenis_properti === 'ruko') {
+                    $ok_subclass = (bool) pg_query_params(
+                        $conn,
+                        "INSERT INTO ruko (id_properti, jumlah_lantai, luas_area_usaha, id_penyewa) VALUES ($1, $2, $3, $4)",
+                        array($id_properti, $jumlah_lantai, $luas_area_usaha, $id_penyewa_aktif)
+                    );
+                }
+            }
+
+            if ($ok_subclass) {
+                pg_query($conn, "COMMIT");
+                header("Location: index.php");
+                exit();
+            } else {
+                $db_err = pg_last_error($conn);
+                pg_query($conn, "ROLLBACK");
+                if (stripos($db_err, 'duplicate key') !== false || stripos($db_err, '23505') !== false) {
+                    $error = 'ID Properti "' . htmlspecialchars($id_properti) . '" sudah terdaftar, silakan gunakan ID lain';
+                } else {
+                    $error = "Gagal menyimpan data properti!";
+                }
+            }
+        }
     }
 }
 ?>
@@ -67,6 +156,35 @@ if (isset($_POST['submit'])) {
                 }
             }
         }
+
+        function toggleDetailKerusakan() {
+            const kondisi = document.getElementById('kondisi').value;
+            const wrap = document.getElementById('wrap_detail_kerusakan');
+            const input = document.getElementById('detail_kerusakan');
+            const perluDetail = (kondisi === 'Rusak Ringan' || kondisi === 'Rusak Berat');
+
+            wrap.style.display = perluDetail ? 'block' : 'none';
+            input.required = perluDetail;
+        }
+
+        function togglePenyewa() {
+            const status = document.getElementById('status_ketersediaan').value;
+            const wrap = document.getElementById('wrap_penyewa');
+            const namaInput = document.getElementById('nama_penyewa');
+            const telpInput = document.getElementById('no_telepon');
+            const isDisewa = (status === 'Disewa');
+
+            wrap.classList.toggle('d-none', !isDisewa);
+            wrap.style.display = isDisewa ? 'block' : 'none';
+            namaInput.required = isDisewa;
+            telpInput.required = isDisewa;
+            if (isDisewa) {
+                void wrap.offsetWidth;
+                wrap.classList.add('is-visible');
+            } else {
+                wrap.classList.remove('is-visible');
+            }
+        }
     </script>
 </head>
 <body class="admin-body">
@@ -93,36 +211,52 @@ if (isset($_POST['submit'])) {
                 <form action="" method="POST" class="admin-form">
                     <div class="mb-3">
                         <label class="form-label"><i class="bi bi-upc-scan" aria-hidden="true"></i> ID Properti (Contoh: PR001)</label>
-                        <input type="text" name="id_properti" class="form-control" maxlength="5" placeholder="PR001" required>
+                        <input type="text" name="id_properti" class="form-control" maxlength="5" placeholder="PR001" value="<?= htmlspecialchars($id_properti); ?>" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label"><i class="bi bi-geo-alt" aria-hidden="true"></i> Lokasi</label>
-                        <input type="text" name="lokasi" class="form-control" placeholder="Masukkan alamat atau lokasi properti" required>
+                        <input type="text" name="lokasi" class="form-control" placeholder="Masukkan alamat atau lokasi properti" value="<?= htmlspecialchars($lokasi); ?>" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label"><i class="bi bi-clipboard-check" aria-hidden="true"></i> Kondisi</label>
-                        <select name="kondisi" class="form-select">
-                            <option value="Baik">Baik</option>
-                            <option value="Rusak Ringan">Rusak Ringan</option>
-                            <option value="Rusak Berat">Rusak Berat</option>
+                        <select name="kondisi" id="kondisi" class="form-select" onchange="toggleDetailKerusakan()">
+                            <option value="Baik" <?= $kondisi === 'Baik' ? 'selected' : ''; ?>>Baik</option>
+                            <option value="Rusak Ringan" <?= $kondisi === 'Rusak Ringan' ? 'selected' : ''; ?>>Rusak Ringan</option>
+                            <option value="Rusak Berat" <?= $kondisi === 'Rusak Berat' ? 'selected' : ''; ?>>Rusak Berat</option>
                         </select>
+                    </div>
+                    <div class="mb-3" id="wrap_detail_kerusakan" style="display:none;">
+                        <label class="form-label"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> Detail Kerusakan</label>
+                        <textarea name="detail_kerusakan" id="detail_kerusakan" class="form-control" rows="3" placeholder="Jelaskan bagian yang mengalami kerusakan"><?= htmlspecialchars((string)$detail_kerusakan); ?></textarea>
                     </div>
                     <div class="mb-3">
                         <label class="form-label"><i class="bi bi-check2-circle" aria-hidden="true"></i> Status Ketersediaan</label>
-                        <select name="status_ketersediaan" class="form-select">
-                            <option value="Tersedia">Tersedia</option>
-                            <option value="Disewa">Disewa</option>
-                            <option value="Dalam Perbaikan">Dalam Perbaikan</option>
+                        <select name="status_ketersediaan" id="status_ketersediaan" class="form-select">
+                            <option value="Tersedia" <?= $status_ketersedia === 'Tersedia' ? 'selected' : ''; ?>>Tersedia</option>
+                            <option value="Disewa" <?= $status_ketersedia === 'Disewa' ? 'selected' : ''; ?>>Disewa</option>
+                            <option value="Dalam Perbaikan" <?= $status_ketersedia === 'Dalam Perbaikan' ? 'selected' : ''; ?>>Dalam Perbaikan</option>
                         </select>
+                    </div>
+                    <?php $is_disewa = ($status_ketersedia === 'Disewa'); ?>
+                    <div id="wrap_penyewa" class="subclass-form mb-3<?= $is_disewa ? '' : ' d-none'; ?>" style="display: <?= $is_disewa ? 'block' : 'none'; ?>;">
+                        <h6 class="subclass-title"><i class="bi bi-person-badge" aria-hidden="true"></i> Informasi Penyewa</h6>
+                        <div class="mb-3">
+                            <label class="form-label">Nama Penyewa</label>
+                            <input type="text" name="nama_penyewa" id="nama_penyewa" class="form-control" maxlength="100" placeholder="Masukkan nama lengkap penyewa" value="<?= htmlspecialchars($nama_penyewa); ?>" <?= $is_disewa ? 'required' : ''; ?>>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">No. Telepon Penyewa</label>
+                            <input type="text" name="no_telepon" id="no_telepon" class="form-control" maxlength="13" pattern="[0-9]{10,13}" placeholder="Contoh: 081234567890" value="<?= htmlspecialchars($no_telepon); ?>" <?= $is_disewa ? 'required' : ''; ?>>
+                        </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label"><i class="bi bi-grid" aria-hidden="true"></i> Jenis Properti (Subclass)</label>
                         <select name="jenis_properti" id="jenis_properti" class="form-select" onchange="tampilkanFormSubclass(this.value)" required>
                             <option value="">-- Pilih Jenis Properti --</option>
-                            <option value="sawah">Sawah</option>
-                            <option value="kost">Kost</option>
-                            <option value="rumah_kontrak">Rumah Kontrak</option>
-                            <option value="ruko">Ruko</option>
+                            <option value="sawah" <?= $jenis_properti === 'sawah' ? 'selected' : ''; ?>>Sawah</option>
+                            <option value="kost" <?= $jenis_properti === 'kost' ? 'selected' : ''; ?>>Kost</option>
+                            <option value="rumah_kontrak" <?= $jenis_properti === 'rumah_kontrak' ? 'selected' : ''; ?>>Rumah Kontrak</option>
+                            <option value="ruko" <?= $jenis_properti === 'ruko' ? 'selected' : ''; ?>>Ruko</option>
                         </select>
                     </div>
 
@@ -131,11 +265,11 @@ if (isset($_POST['submit'])) {
                         <h6 class="subclass-title"><i class="bi bi-tree" aria-hidden="true"></i> Atribut Sawah</h6>
                         <div class="mb-3">
                             <label class="form-label">Luas Lahan (m²)</label>
-                            <input type="number" step="0.01" name="luas_lahan" class="form-control" placeholder="0.00">
+                            <input type="number" step="0.01" name="luas_lahan" class="form-control" placeholder="0.00" value="<?= htmlspecialchars($luas_lahan); ?>">
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Jenis Tanaman</label>
-                            <input type="text" name="jenis_tanaman" class="form-control" placeholder="Contoh: Padi, Jagung">
+                            <input type="text" name="jenis_tanaman" class="form-control" placeholder="Contoh: Padi, Jagung" value="<?= htmlspecialchars($jenis_tanaman); ?>">
                         </div>
                     </div>
 
@@ -144,11 +278,11 @@ if (isset($_POST['submit'])) {
                         <h6 class="subclass-title"><i class="bi bi-door-open" aria-hidden="true"></i> Atribut Kost</h6>
                         <div class="mb-3">
                             <label class="form-label">Luas Kamar (m²)</label>
-                            <input type="number" step="0.01" name="luas_kamar" class="form-control" placeholder="0.00">
+                            <input type="number" step="0.01" name="luas_kamar" class="form-control" placeholder="0.00" value="<?= htmlspecialchars($luas_kamar); ?>">
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Fasilitas</label>
-                            <input type="text" name="fasilitas" class="form-control" placeholder="Contoh: AC, WiFi, Kamar Mandi Dalam">
+                            <input type="text" name="fasilitas" class="form-control" placeholder="Contoh: AC, WiFi, Kamar Mandi Dalam" value="<?= htmlspecialchars($fasilitas); ?>">
                         </div>
                     </div>
 
@@ -157,11 +291,11 @@ if (isset($_POST['submit'])) {
                         <h6 class="subclass-title"><i class="bi bi-house-door" aria-hidden="true"></i> Atribut Rumah Kontrak</h6>
                         <div class="mb-3">
                             <label class="form-label">Jumlah Kamar</label>
-                            <input type="number" name="jumlah_kamar" class="form-control" placeholder="0">
+                            <input type="number" name="jumlah_kamar" class="form-control" placeholder="0" value="<?= htmlspecialchars($jumlah_kamar); ?>">
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Luas Bangunan (m²)</label>
-                            <input type="number" step="0.01" name="luas_bangunan" class="form-control" placeholder="0.00">
+                            <input type="number" step="0.01" name="luas_bangunan" class="form-control" placeholder="0.00" value="<?= htmlspecialchars($luas_bangunan); ?>">
                         </div>
                     </div>
 
@@ -170,11 +304,11 @@ if (isset($_POST['submit'])) {
                         <h6 class="subclass-title"><i class="bi bi-shop" aria-hidden="true"></i> Atribut Ruko</h6>
                         <div class="mb-3">
                             <label class="form-label">Jumlah Lantai</label>
-                            <input type="number" name="jumlah_lantai" class="form-control" placeholder="0">
+                            <input type="number" name="jumlah_lantai" class="form-control" placeholder="0" value="<?= htmlspecialchars($jumlah_lantai); ?>">
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Luas Area Usaha (m²)</label>
-                            <input type="number" step="0.01" name="luas_area_usaha" class="form-control" placeholder="0.00">
+                            <input type="number" step="0.01" name="luas_area_usaha" class="form-control" placeholder="0.00" value="<?= htmlspecialchars($luas_area_usaha); ?>">
                         </div>
                     </div>
 
@@ -192,5 +326,20 @@ if (isset($_POST['submit'])) {
             </div>
         </div>
     </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const jenisSelect = document.getElementById('jenis_properti');
+            if (jenisSelect && jenisSelect.value) {
+                tampilkanFormSubclass(jenisSelect.value);
+            }
+            const statusSelect = document.getElementById('status_ketersediaan');
+            if (statusSelect) {
+                statusSelect.addEventListener('change', togglePenyewa);
+            }
+            toggleDetailKerusakan();
+            togglePenyewa();
+        });
+        window.addEventListener('pageshow', togglePenyewa);
+    </script>
 </body>
 </html>

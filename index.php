@@ -1,7 +1,6 @@
 <?php
 include 'db.php';
 
-// Ambil data properti menggunakan JOIN ke tabel-tabel turunannya
 $query = "SELECT p.*, 
           COALESCE(s.luas_lahan, k.luas_kamar, r.jumlah_kamar, rk.jumlah_lantai) AS info_spesifik
           FROM properti p
@@ -24,7 +23,7 @@ $result = pg_query($conn, $query);
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="style.css" rel="stylesheet">
+    <link href="style.css?v=2" rel="stylesheet">
 </head>
 <body class="admin-body">
 
@@ -102,6 +101,10 @@ $result = pg_query($conn, $query);
                                 </td>
                                 <td>
                                     <div class="action-group">
+                                        <a href="detail_properti.php?id=<?= urlencode($row['id_properti']); ?>" class="btn btn-action btn-action-detail">
+                                            <i class="bi bi-eye" aria-hidden="true"></i>
+                                            <span>Detail</span>
+                                        </a>
                                         <a href="edit_properti.php?id=<?= urlencode($row['id_properti']); ?>" class="btn btn-action btn-action-edit">
                                             <i class="bi bi-pencil-square" aria-hidden="true"></i>
                                             <span>Edit</span>
