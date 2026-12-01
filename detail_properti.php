@@ -1,5 +1,6 @@
 <?php
 include 'db.php';
+include_once 'helper_pemasaran.php';
 
 $id_properti = trim($_GET['id'] ?? '');
 if ($id_properti === '') {
@@ -105,6 +106,13 @@ $statusMap = array(
     'Dalam Perbaikan' => 'status-perbaikan',
 );
 $statusClass = $statusMap[$data['status_ketersediaan']] ?? 'status-perbaikan';
+
+$pemasaran_aktif = ($data['status_ketersediaan'] === 'Tersedia')
+    ? ambilPemasaranAktif($conn, $id_properti)
+    : array('online' => array(), 'offline' => array());
+$ada_pemasaran = ($data['status_ketersediaan'] === 'Tersedia'
+    && $pemasaran_aktif
+    && (!empty($pemasaran_aktif['online']) || !empty($pemasaran_aktif['offline'])));
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -117,7 +125,7 @@ $statusClass = $statusMap[$data['status_ketersediaan']] ?? 'status-perbaikan';
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="style.css" rel="stylesheet">
+    <link href="style.css?v=3" rel="stylesheet">
 </head>
 <body class="admin-body">
 <div class="container py-5">
@@ -199,6 +207,42 @@ $statusClass = $statusMap[$data['status_ketersediaan']] ?? 'status-perbaikan';
                     </div>
                 <?php endif; ?>
             </div>
+
+            <?php if ($ada_pemasaran): ?>
+                <div class="detail-section detail-section-accent">
+                    <h6 class="subclass-title"><i class="bi bi-megaphone" aria-hidden="true"></i> Saluran Pemasaran</h6>
+                    <div class="row g-3">
+                        <?php foreach ($pemasaran_aktif['online'] as $item): ?>
+                            <div class="col-sm-6">
+                                <div class="detail-item">
+                                    <div class="detail-label"><i class="bi bi-globe2" aria-hidden="true"></i> Saluran Online</div>
+                                    <div class="detail-value mb-1">
+                                        <span class="marketing-badge marketing-online">
+                                            <i class="bi bi-globe2" aria-hidden="true"></i>
+                                            <span>Online: <?= htmlspecialchars($item['nama_platform']); ?></span>
+                                        </span>
+                                    </div>
+                                    <div class="small text-muted">Mulai dipasarkan: <?= htmlspecialchars($item['tanggal_mulai']); ?></div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                        <?php foreach ($pemasaran_aktif['offline'] as $item): ?>
+                            <div class="col-sm-6">
+                                <div class="detail-item">
+                                    <div class="detail-label"><i class="bi bi-telephone" aria-hidden="true"></i> Saluran Offline</div>
+                                    <div class="detail-value mb-1">
+                                        <span class="marketing-badge marketing-offline">
+                                            <i class="bi bi-telephone" aria-hidden="true"></i>
+                                            <span>Offline: <?= htmlspecialchars($item['nomor_kontak']); ?></span>
+                                        </span>
+                                    </div>
+                                    <div class="small text-muted">Mulai dipasarkan: <?= htmlspecialchars($item['tanggal_mulai']); ?></div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
 
             <?php if ($jenisMeta): ?>
                 <div class="detail-section detail-section-accent">

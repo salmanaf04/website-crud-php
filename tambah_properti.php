@@ -1,6 +1,7 @@
 <?php
 include 'db.php';
-include 'helper_penyewa.php';
+include_once 'helper_penyewa.php';
+include_once 'helper_pemasaran.php';
 
 $id_properti       = '';
 $lokasi            = '';
@@ -9,6 +10,10 @@ $detail_kerusakan  = '';
 $status_ketersedia = 'Tersedia';
 $nama_penyewa      = '';
 $no_telepon        = '';
+$use_online        = false;
+$nama_platform     = '';
+$use_offline       = false;
+$nomor_kontak      = '';
 $jenis_properti    = '';
 $luas_lahan        = '';
 $jenis_tanaman     = '';
@@ -28,6 +33,10 @@ if (isset($_POST['submit'])) {
     $status_ketersedia = trim($_POST['status_ketersediaan'] ?? '');
     $nama_penyewa      = trim($_POST['nama_penyewa'] ?? '');
     $no_telepon        = trim($_POST['no_telepon'] ?? '');
+    $use_online        = isset($_POST['saluran_online']);
+    $nama_platform     = trim($_POST['nama_platform'] ?? '');
+    $use_offline       = isset($_POST['saluran_offline']);
+    $nomor_kontak      = trim($_POST['nomor_kontak'] ?? '');
     $jenis_properti    = $_POST['jenis_properti'] ?? '';
 
     $luas_lahan      = trim($_POST['luas_lahan'] ?? '');
@@ -40,6 +49,7 @@ if (isset($_POST['submit'])) {
     $luas_area_usaha = trim($_POST['luas_area_usaha'] ?? '');
 
     $err_penyewa = validasiInputPenyewa($status_ketersedia, $nama_penyewa, $no_telepon);
+    $err_pemasaran = validasiInputPemasaran($status_ketersedia, $use_online, $nama_platform, $use_offline, $nomor_kontak);
 
     if ($id_properti === '' || $lokasi === '' || $jenis_properti === '') {
         $error = "ID Properti, lokasi, dan jenis properti wajib diisi.";
@@ -47,6 +57,8 @@ if (isset($_POST['submit'])) {
         $error = "Detail kerusakan wajib diisi untuk kondisi $kondisi.";
     } elseif ($err_penyewa !== '') {
         $error = $err_penyewa;
+    } elseif ($err_pemasaran !== '') {
+        $error = $err_pemasaran;
     } elseif ($jenis_properti === 'sawah' && ($luas_lahan === '' || $jenis_tanaman === '')) {
         $error = "Luas lahan dan jenis tanaman wajib diisi untuk properti Sawah.";
     } elseif ($jenis_properti === 'kost' && ($luas_kamar === '' || $fasilitas === '')) {
@@ -79,6 +91,12 @@ if (isset($_POST['submit'])) {
             if ($ok_subclass) {
                 $id_penyewa_aktif = simpanRelasiPenyewa($conn, $id_properti, $status_ketersedia, $nama_penyewa, $no_telepon);
                 if ($id_penyewa_aktif === false) {
+                    $ok_subclass = false;
+                }
+            }
+
+            if ($ok_subclass) {
+                if (!simpanRelasiPemasaran($conn, $id_properti, $status_ketersedia, $use_online, $nama_platform, $use_offline, $nomor_kontak)) {
                     $ok_subclass = false;
                 }
             }
@@ -140,7 +158,7 @@ if (isset($_POST['submit'])) {
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="style.css" rel="stylesheet">
+    <link href="style.css?v=3" rel="stylesheet">
     <script>
         function tampilkanFormSubclass(val) {
             document.querySelectorAll('.subclass-form').forEach(el => {
@@ -249,6 +267,10 @@ if (isset($_POST['submit'])) {
                             <input type="text" name="no_telepon" id="no_telepon" class="form-control" maxlength="13" pattern="[0-9]{10,13}" placeholder="Contoh: 081234567890" value="<?= htmlspecialchars($no_telepon); ?>" <?= $is_disewa ? 'required' : ''; ?>>
                         </div>
                     </div>
+                    <?php
+                    $status_pemasaran_ui = $status_ketersedia;
+                    include 'partial_form_pemasaran.php';
+                    ?>
                     <div class="mb-3">
                         <label class="form-label"><i class="bi bi-grid" aria-hidden="true"></i> Jenis Properti (Subclass)</label>
                         <select name="jenis_properti" id="jenis_properti" class="form-select" onchange="tampilkanFormSubclass(this.value)" required>

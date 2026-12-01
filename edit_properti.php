@@ -1,6 +1,7 @@
 <?php
 include 'db.php';
-include 'helper_penyewa.php';
+include_once 'helper_penyewa.php';
+include_once 'helper_pemasaran.php';
 
 $id_properti = $_GET['id'] ?? '';
 if ($id_properti === '') {
@@ -56,6 +57,12 @@ if (!$data) {
 
 $nama_penyewa = trim((string)($data['nama_penyewa'] ?? ''));
 $no_telepon = trim((string)($data['no_telepon_penyewa'] ?? ''));
+
+$pemasaran_aktif = ambilPemasaranAktif($conn, $id_properti);
+$use_online = !empty($pemasaran_aktif['online']);
+$nama_platform = $use_online ? $pemasaran_aktif['online'][0]['nama_platform'] : '';
+$use_offline = !empty($pemasaran_aktif['offline']);
+$nomor_kontak = $use_offline ? $pemasaran_aktif['offline'][0]['nomor_kontak'] : '';
 $error_msg = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -66,6 +73,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $status = trim($_POST['status_ketersediaan'] ?? '');
     $nama_penyewa = trim($_POST['nama_penyewa'] ?? '');
     $no_telepon = trim($_POST['no_telepon'] ?? '');
+    $use_online = isset($_POST['saluran_online']);
+    $nama_platform = trim($_POST['nama_platform'] ?? '');
+    $use_offline = isset($_POST['saluran_offline']);
+    $nomor_kontak = trim($_POST['nomor_kontak'] ?? '');
     $jenis = $_POST['jenis_properti'] ?? '';
 
     $luas_lahan = ($_POST['luas_lahan'] ?? '') !== '' ? $_POST['luas_lahan'] : null;
@@ -81,6 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $luas_area_usaha = ($_POST['luas_area_usaha'] ?? '') !== '' ? $_POST['luas_area_usaha'] : null;
 
     $err_penyewa = validasiInputPenyewa($status, $nama_penyewa, $no_telepon);
+    $err_pemasaran = validasiInputPemasaran($status, $use_online, $nama_platform, $use_offline, $nomor_kontak);
 
     if ($lokasi === '' || $kondisi === '' || $status === '') {
         $error_msg = "Lokasi, kondisi, dan status ketersediaan wajib diisi.";
@@ -88,6 +100,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error_msg = "Detail kerusakan wajib diisi untuk kondisi $kondisi.";
     } elseif ($err_penyewa !== '') {
         $error_msg = $err_penyewa;
+    } elseif ($err_pemasaran !== '') {
+        $error_msg = $err_pemasaran;
     } elseif ($jenis === 'sawah' && ($luas_lahan === null || $jenis_tanaman === '')) {
         $error_msg = "Luas lahan dan jenis tanaman wajib diisi untuk properti Sawah.";
     } elseif ($jenis === 'kost' && ($luas_kamar === null || $fasilitas === '')) {
@@ -111,6 +125,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($ok_subclass) {
             $id_penyewa_aktif = simpanRelasiPenyewa($conn, $id_properti, $status, $nama_penyewa, $no_telepon);
             if ($id_penyewa_aktif === false) {
+                $ok_subclass = false;
+            }
+        }
+
+        if ($ok_subclass) {
+            if (!simpanRelasiPemasaran($conn, $id_properti, $status, $use_online, $nama_platform, $use_offline, $nomor_kontak)) {
                 $ok_subclass = false;
             }
         }
@@ -191,7 +211,7 @@ $jenis_aktif = $data['jenis_saat_ini'];
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="style.css" rel="stylesheet">
+    <link href="style.css?v=3" rel="stylesheet">
 </head>
 <body class="admin-body">
 <div class="container py-5">
@@ -261,6 +281,11 @@ $jenis_aktif = $data['jenis_saat_ini'];
                         <input type="text" name="no_telepon" id="no_telepon" class="form-control" maxlength="13" pattern="[0-9]{10,13}" placeholder="Contoh: 081234567890" value="<?= htmlspecialchars($no_telepon) ?>" <?= $is_disewa ? 'required' : '' ?>>
                     </div>
                 </div>
+
+                <?php
+                $status_pemasaran_ui = $data['status_ketersediaan'];
+                include 'partial_form_pemasaran.php';
+                ?>
 
                 <div class="mb-3">
                     <label class="form-label"><i class="bi bi-grid" aria-hidden="true"></i> Jenis Properti (Subclass)</label>
